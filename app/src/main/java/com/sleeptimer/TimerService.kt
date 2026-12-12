@@ -21,6 +21,7 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.view.KeyEvent
+import android.widget.Toast
 import kotlin.math.ceil
 
 /**
@@ -63,6 +64,10 @@ class TimerService : Service() {
     private var lockScreen = false
     private var wakeLock: PowerManager.WakeLock? = null
     private var volumeBeforeFade = -1
+    /** Громкость, которую мы сами выставили при затухании. Если она вдруг другая, значит нажали кнопку громкости. */
+    private var lastSetVolume = -1
+    /** Начальное время таймера: на него (но не больше 15 минут) откладываем по кнопке громкости. */
+    private var initialMs = ADD_MS
     private var focusRequest: AudioFocusRequest? = null
     private val focusListener = AudioManager.OnAudioFocusChangeListener { }
 
@@ -79,8 +84,16 @@ class TimerService : Service() {
                 finishTimer()
                 return
             }
-            if (left <= FADE_MS) fadeVolume(left)
-            handler.postDelayed(this, 1000L)
+            if (left <= FADE_MS) {
+                // Во время затухания нажали кнопку громкости — откладываем таймер.
+                if (lastSetVolume >= 0 && audio.getStreamVolume(AudioManager.STREAM_MUSIC) != lastSetVolume) {
+                    snoozeByVolumeKey()
+                    return
+                }
+                fadeVolume(left)
+            }
+            // Во время затухания проверяем чаще, чтобы быстро заметить нажатие.
+            handler.postDelayed(this, if (left <= FADE_MS + 1000L) 250L else 1000L)
         }
     }
 
@@ -101,7 +114,8 @@ class TimerService : Service() {
                 val minutes = intent.getIntExtra(EXTRA_MINUTES, 30).coerceIn(1, 120)
                 lockScreen = intent.getBooleanExtra(EXTRA_LOCK, false)
                 restoreVolume()
-                endAt = SystemClock.elapsedRealtime() + minutes * 60_000L
+                initialMs = minutes * 60_000L
+                endAt = SystemClock.elapsedRealtime() + initialMs
                 startTicking()
             }
             ACTION_ADD -> {
@@ -133,6 +147,16 @@ class TimerService : Service() {
         if (audio.getStreamVolume(AudioManager.STREAM_MUSIC) > target) {
             audio.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0)
         }
+        lastSetVolume = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+    }
+
+    /** Откладывает таймер на 15 минут, но не больше начального времени таймера. */
+    private fun snoozeByVolumeKey() {
+        restoreVolume()
+        val snoozeMs = minOf(ADD_MS, initialMs)
+        endAt = SystemClock.elapsedRealtime() + snoozeMs
+        startTicking()
+        Toast.makeText(this, "Таймер отложен на ${snoozeMs / 60_000} мин", Toast.LENGTH_SHORT).show()
     }
 
     private fun restoreVolume() {
@@ -140,6 +164,7 @@ class TimerService : Service() {
             audio.setStreamVolume(AudioManager.STREAM_MUSIC, volumeBeforeFade, 0)
             volumeBeforeFade = -1
         }
+        lastSetVolume = -1
     }
 
     private fun finishTimer() {

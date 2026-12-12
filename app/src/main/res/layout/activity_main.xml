@@ -125,7 +125,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
             android:gravity="center"
-            android:text="Запустите таймер и переключайтесь на YouTube. За 30 секунд до конца звук плавно затихнет, потом видео встанет на паузу."
+            android:text="Запустите таймер и переключайтесь на YouTube. За 30 секунд до конца звук плавно затихнет, потом видео встанет на паузу. Нажмите кнопку громкости во время затихания, и таймер отложится на 15 минут (или на своё время, если он короче)."
             android:textColor="@color/muted"
             android:textSize="14sp" />
     </LinearLayout>
