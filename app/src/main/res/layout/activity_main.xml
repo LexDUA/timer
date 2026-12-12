@@ -34,14 +34,14 @@
             android:layout_width="match_parent"
             android:layout_height="48dp"
             android:layout_marginTop="8dp"
-            android:max="23" />
+            android:max="119" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:gravity="center"
-            android:text="от 5 минут до 2 часов, шаг 5 минут"
+            android:text="от 1 минуты до 2 часов, шаг 1 минута"
             android:textColor="@color/muted"
             android:textSize="13sp" />
 

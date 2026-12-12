@@ -60,10 +60,10 @@ class MainActivity : Activity() {
         runningRow = findViewById(R.id.runningRow)
 
         selectedMinutes = prefs.getInt(KEY_MINUTES, 30)
-        seek.progress = selectedMinutes / 5 - 1
+        seek.progress = selectedMinutes - 1
         seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
-                if (fromUser) selectMinutes((progress + 1) * 5)
+                if (fromUser) selectMinutes(progress + 1)
             }
             override fun onStartTrackingTouch(bar: SeekBar) {}
             override fun onStopTrackingTouch(bar: SeekBar) {}
@@ -77,7 +77,7 @@ class MainActivity : Activity() {
             findViewById<Button>(id).apply {
                 setOnClickListener {
                     selectMinutes(minutes)
-                    seek.progress = minutes / 5 - 1
+                    seek.progress = minutes - 1
                 }
             }
         }
